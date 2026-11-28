@@ -177,3 +177,29 @@ body{font-family:var(--ds-font-text);font-size:16px;color:var(--ds-ink);-webkit-
 .nada-hidden-link{color:var(--ds-ink-4);text-decoration:none}
 .game-card{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:32px}
 .game-btn{display:inline-block;margin-top:10px;padding:14px 30px;border-radius:999px;background:var(--nada-pink);color:#120d0f;font-weight:600;text-decoration:none}
+
+/* ---------- v3: English first, Arabic underneath ---------- */
+.nada-name, .nada-name-ar, .nada-sub { direction: ltr; text-align: right; unicode-bidi: isolate; }
+.nada-name-ar, .nada-sub, .nada-role, .nada-intro, .nada-p, .nada-work-title, .nada-work-detail, .nada-c-label-ar, .nada-closing { direction: rtl; text-align: right; }
+.nada-name { font-size: clamp(40px, 11vw, 72px); }
+.nada-name-ar { margin: 8px 0 0; font-family: var(--ds-font-display); font-weight: 600; font-size: clamp(18px, 4.4vw, 24px); line-height: 1.3; color: var(--ds-ink-2); }
+.nada-role-en { margin: 18px 0 0; font-size: 17px; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.5; color: var(--nada-pink); }
+.nada-role { margin: 3px 0 0; font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--ds-ink-3); }
+.nada-intro-en { margin: 20px 0 0; max-width: 46ch; font-size: 17px; line-height: 1.8; color: var(--ds-ink-2); }
+.nada-intro { margin: 10px 0 0; max-width: 40ch; font-size: 14px; line-height: 1.9; color: var(--ds-ink-3); }
+.nada-sub { margin: 6px 0 0; font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--nada-pink); }
+.nada-h2 { margin: 0; }
+.nada-work-title-en { font-size: 15.5px; font-weight: 600; line-height: 1.5; color: var(--ds-ink); }
+.nada-work-title { font-size: 13px; line-height: 1.5; color: var(--ds-ink-2); }
+.nada-work-detail-en { margin-top: 5px; font-size: 13.5px; line-height: 1.6; color: var(--ds-ink-2); }
+.nada-work-detail { margin-top: 0; font-size: 12.5px; line-height: 1.7; color: var(--ds-ink-3); }
+.nada-p-en { margin: 0; font-size: 16.5px; line-height: 1.8; color: var(--ds-ink); }
+.nada-p { margin: 0 0 18px; font-size: 14px; line-height: 1.9; color: var(--ds-ink-3); }
+.nada-p:last-child { margin-bottom: 0; }
+.nada-c-label-en { font-size: 15.5px; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.5; color: var(--ds-ink); }
+.nada-c-label-ar { font-size: 12.5px; font-weight: 500; color: var(--ds-ink-3); }
+.nada-closing-en { margin-top: 0; font-size: 14px; color: var(--ds-ink-2); }
+.nada-closing { margin-top: 5px; font-size: 13px; line-height: 1.6; color: var(--ds-ink-3); }
+.nada-kicker { gap: 3px; }
+.nada-kicker-en { font-family: var(--ds-font-display); font-size: clamp(22px, 6vw, 28px); font-weight: 600; line-height: 1.15; color: var(--ds-ink); }
+.nada-kicker-ar { font-size: 13px; line-height: 1.4; color: var(--ds-ink-3); }
