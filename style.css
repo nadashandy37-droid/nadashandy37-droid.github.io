@@ -1,0 +1,178 @@
+@font-face{font-family:"Nada Sans";src:url(11-nada-sans-400.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Nada Sans";src:url(12-nada-sans-600.ttf) format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Nada Naskh";src:url(10-nada-naskh-600.ttf) format("truetype");font-weight:600;font-display:swap}
+/* Nada Shandy — portfolio page. Dark ground, rose accent, Arabic + English. */
+
+html:root {
+    --ds-background-1: #0b0809;
+    --ds-background-2: #0b0809;
+    --ds-background-3: #4a3038;
+    --ds-foreground-1: #f7eff1;
+    --ds-foreground-2: rgba(247, 239, 241, 0.68);
+    --ds-foreground-3: rgba(247, 239, 241, 0.56);
+    --ds-foreground-4: rgba(247, 239, 241, 0.36);
+    --ds-foreground-5: rgba(247, 239, 241, 0.06);
+    --ds-hairline: rgba(247, 239, 241, 0.13);
+    --ds-muted: #14100f;
+    --ds-raised: #171112;
+    --ds-white: #0b0809;
+    --ds-page: #0b0809;
+    --ds-ink: #f7eff1;
+    --ds-ink-2: rgba(247, 239, 241, 0.68);
+    --ds-ink-3: rgba(247, 239, 241, 0.56);
+    --ds-ink-4: rgba(247, 239, 241, 0.36);
+    --ds-teal: #f2a4c0;
+    --ds-primary: #f7eff1;
+    --ds-on-primary: #120d0f;
+    --ds-font-text: "KMR Melange Grotesk", "Nada Sans", "Noto Sans Arabic", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --ds-font-display: "Aime", "Nada Naskh", "Noto Naskh Arabic", Georgia, serif;
+    --file-text: 16px;
+    --nada-pink: #f2a4c0;
+    --nada-pink-soft: rgba(242, 164, 192, 0.55);
+}
+
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: var(--ds-page); }
+::selection { background: rgba(242, 164, 192, 0.3); color: #fff; }
+
+/* Arabic sits lower than Latin at the same size: give the kit's lines room. */
+.file-card[dir="rtl"] { line-height: 1.75; }
+.file-card[dir="rtl"] .file-closing { line-height: 1.85; }
+
+/* English runs keep their own direction but stay on the Arabic start edge. */
+.nada-name-en, .nada-role-en, .nada-intro-en, .nada-eyebrow,
+.nada-work-title-en, .nada-work-detail-en, .nada-p-en,
+.nada-c-label-en, .nada-closing-en { direction: ltr; text-align: right; unicode-bidi: isolate; }
+
+/* ---------- Hero ---------- */
+.nada-hero { position: relative; display: flex; flex-direction: column; gap: 34px; padding-top: 4px; }
+.nada-hero::before {
+    content: "";
+    position: absolute;
+    top: -110px; left: -24px; right: -24px; height: 360px;
+    background: radial-gradient(72% 100% at 50% 0%, rgba(242, 164, 192, 0.20), rgba(242, 164, 192, 0) 72%);
+    pointer-events: none;
+}
+.nada-hero-main, .nada-hero-aside { position: relative; }
+.nada-hero-top { display: flex; align-items: center; gap: 14px; }
+.nada-mark { display: block; width: 64px; height: 64px; border-radius: 50%; }
+.nada-kicker { font-size: 12.5px; line-height: 1.4; color: var(--ds-ink-3); }
+.nada-name {
+    margin: 22px 0 0;
+    font-family: var(--ds-font-display);
+    font-weight: 600;
+    font-size: clamp(48px, 13vw, 84px);
+    line-height: 1.02;
+    letter-spacing: 0;
+    color: var(--ds-ink);
+}
+.nada-name-en {
+    margin: 8px 0 0;
+    font-family: var(--ds-font-display);
+    font-weight: 400;
+    font-size: clamp(18px, 4.4vw, 24px);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--ds-ink-2);
+}
+.nada-role { margin: 18px 0 0; color: var(--nada-pink); font-weight: 600; font-size: 17px; line-height: 1.5; }
+.nada-role-en { margin: 3px 0 0; font-size: 12px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ds-ink-3); }
+.nada-rule { height: 1px; background: linear-gradient(to left, rgba(242, 164, 192, 0.8), rgba(242, 164, 192, 0.04)); }
+.nada-intro { margin: 20px 0 0; max-width: 40ch; font-size: 17px; line-height: 1.9; color: var(--ds-ink-2); }
+.nada-intro-en { margin: 10px 0 0; max-width: 46ch; font-size: 14px; line-height: 1.75; color: var(--ds-ink-3); }
+
+/* ---------- Sections ---------- */
+.nada-sec { display: flex; flex-direction: column; gap: 28px; }
+.nada-sec-head { display: flex; flex-direction: column; }
+.nada-eyebrow { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--nada-pink); }
+.nada-h2 {
+    margin: 8px 0 0;
+    font-family: var(--ds-font-display);
+    font-weight: 600;
+    font-size: clamp(22px, 5.4vw, 27px);
+    line-height: 1.25;
+    color: var(--ds-ink);
+}
+.nada-note { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--ds-ink-3); }
+
+/* ---------- Work ---------- */
+.nada-grid { display: grid; grid-template-columns: 1fr; gap: 30px; }
+.nada-work { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.nada-frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--ds-raised);
+}
+.nada-frame img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.nada-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(247, 239, 241, 0.10);
+    pointer-events: none;
+}
+@media (hover: hover) { .nada-work:hover .nada-frame img { transform: scale(1.025); } }
+
+.nada-work figcaption { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 3px; align-items: baseline; }
+.nada-n { grid-row: 1 / span 4; color: var(--nada-pink); font-size: 12px; font-weight: 600; line-height: 1.6; }
+.nada-work-title { grid-column: 2; font-weight: 600; font-size: 15.5px; line-height: 1.5; color: var(--ds-ink); }
+.nada-work-title-en { grid-column: 2; font-size: 12.5px; line-height: 1.5; color: var(--ds-ink-2); }
+.nada-work-detail { grid-column: 2; margin-top: 5px; font-size: 13.5px; line-height: 1.7; color: var(--ds-ink-2); }
+.nada-work-detail-en { grid-column: 2; font-size: 12.5px; line-height: 1.6; color: var(--ds-ink-3); }
+
+/* ---------- About ---------- */
+.nada-prose { display: flex; flex-direction: column; gap: 8px; max-width: 62ch; }
+.nada-p { margin: 0; font-size: 16.5px; line-height: 1.9; color: var(--ds-ink); }
+.nada-p-en { margin: 0 0 18px; font-size: 14px; line-height: 1.75; color: var(--ds-ink-3); }
+.nada-p-en:last-child { margin-bottom: 0; }
+
+/* ---------- Contact ---------- */
+.nada-contact { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.nada-c-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--ds-hairline); }
+.nada-c-row:last-child { border-bottom: 0; }
+.nada-c-label { display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15.5px; line-height: 1.5; color: var(--ds-ink); }
+.nada-c-label-en { font-weight: 500; font-size: 11.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ds-ink-3); }
+.nada-c-value { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; direction: ltr; text-align: left; font-size: 13.5px; line-height: 1.5; color: var(--ds-ink-3); }
+.nada-c-value-en { font-size: 11.5px; letter-spacing: 0.04em; color: var(--ds-ink-4); }
+
+/* ---------- Closing ---------- */
+.nada-closing { display: block; }
+.nada-closing-en { display: block; margin-top: 5px; font-size: 13px; line-height: 1.6; color: var(--ds-ink-3); }
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 560px) {
+    .nada-grid { grid-template-columns: 1fr 1fr; gap: 26px; }
+}
+@media (min-width: 900px) {
+    .nada-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 64px; align-items: end; }
+    .nada-hero-aside { padding-bottom: 12px; }
+    .nada-sec-split { display: grid; grid-template-columns: 270px minmax(0, 1fr); column-gap: 64px; align-items: start; }
+    .nada-grid { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nada-frame img { transition: none; }
+}
+
+*{box-sizing:border-box}
+body{font-family:var(--ds-font-text);font-size:16px;color:var(--ds-ink);-webkit-text-size-adjust:100%}
+.file-card{max-width:1040px;margin:0 auto;padding:40px 22px 56px;display:flex;flex-direction:column;gap:56px;overflow:hidden}
+.file-closing{padding-top:24px;border-top:1px solid var(--ds-hairline);font-size:14px;color:var(--ds-ink-2)}
+@media(min-width:768px){.file-card{padding:64px 48px 80px;gap:72px}}
+
+/* ---------- v2 overrides ---------- */
+.nada-mark{width:76px;height:76px;object-fit:cover;cursor:pointer;border:1px solid var(--ds-hairline)}
+.nada-hero-top{gap:16px}
+.nada-grid{grid-template-columns:1fr!important;gap:48px;justify-items:center}
+.nada-work{width:100%;max-width:720px;margin:0 auto}
+.nada-frame{aspect-ratio:auto;display:flex;justify-content:center;background:transparent;border-radius:18px}
+.nada-frame img{width:100%;height:auto;max-height:none;object-fit:contain;margin:0 auto;border-radius:18px}
+.nada-work figcaption{max-width:720px}
+.nada-c-value a{color:var(--ds-ink);text-decoration:none;border-bottom:1px solid var(--ds-hairline);word-break:break-all}
+.nada-c-value a:hover{color:var(--nada-pink);border-color:var(--nada-pink)}
+.nada-c-value{font-size:14.5px}
+.nada-hidden-link{color:var(--ds-ink-4);text-decoration:none}
+.game-card{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:32px}
+.game-btn{display:inline-block;margin-top:10px;padding:14px 30px;border-radius:999px;background:var(--nada-pink);color:#120d0f;font-weight:600;text-decoration:none}
