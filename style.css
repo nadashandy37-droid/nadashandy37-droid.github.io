@@ -171,7 +171,7 @@ body{font-family:var(--ds-font-text);font-size:16px;color:var(--ds-ink);-webkit-
 .nada-frame{aspect-ratio:auto;display:flex;justify-content:center;background:transparent;border-radius:18px}
 .nada-frame img{width:100%;height:auto;max-height:none;object-fit:contain;margin:0 auto;border-radius:18px}
 .nada-work figcaption{max-width:720px}
-.nada-c-value a{color:var(--ds-ink);text-decoration:none;border-bottom:1px solid var(--ds-hairline);word-break:break-all}
+.nada-c-value a{color:var(--nada-pink);text-decoration:none;border-bottom:1px solid var(--ds-hairline);word-break:break-all}
 .nada-c-value a:hover{color:var(--nada-pink);border-color:var(--nada-pink)}
 .nada-c-value{font-size:14.5px}
 .nada-hidden-link{color:var(--ds-ink-4);text-decoration:none}
