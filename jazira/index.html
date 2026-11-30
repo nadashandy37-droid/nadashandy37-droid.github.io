@@ -13,8 +13,10 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:'Segoe UI',Tahoma,'Noto Kufi Arabic',Arial,sans-serif;color:#fff}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-.scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
+#app.rot{transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center}
 #loading{display:flex;background:#0e1418;z-index:50;font-size:1.3rem}
 #lobby{display:block;pointer-events:none;z-index:5}
 #lobby>*{pointer-events:auto}
@@ -29,7 +31,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
 .info{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 92px);left:50%;transform:translateX(-50%);text-align:center;font-size:.85rem;text-shadow:0 1px 6px #000;width:90%;line-height:1.6}
 #installBtn{display:none}
 #tipTxt{display:none;opacity:.85}
-#hud{position:fixed;inset:0;display:none;z-index:4}
+#hud{position:absolute;inset:0;display:none;z-index:4}
 .btn{position:absolute;display:flex;align-items:center;justify-content:center;font-family:inherit;font-weight:800;color:#fff;background:rgba(15,20,24,.5);border:2px solid rgba(255,255,255,.55);border-radius:50%;font-size:1.3rem;touch-action:none}
 .btn:active,.btn.down{background:rgba(255,170,30,.7)}
 #fireBtn{right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 30px);width:92px;height:92px;font-size:2rem;border-color:#ff7a3a}
@@ -76,7 +78,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<div id="app"><canvas id="c"></canvas>
 <div id="loading" class="scr">جاري التحميل...</div>
 <div id="lobby">
   <div class="title"><h1>الجزيرة الأخيرة</h1><p>٥١ لاعباً، دائرة تضيق، ناجٍ واحد فقط</p></div>
@@ -110,6 +112,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
 </div>
 <div id="pausePanel" class="scr"><h2>إيقاف مؤقت</h2><button class="big" id="resumeBtn">كملي</button><button class="big" id="quitBtn" style="background:#ddd">خروج للوبي</button></div>
 <div id="endScr" class="scr"><div id="endTitle"></div><div id="endStats"></div><button class="big" id="endBtn">العودة للوبي</button></div>
+</div>
 <script type="module" src="game.js"></script>
 </body>
 </html>
