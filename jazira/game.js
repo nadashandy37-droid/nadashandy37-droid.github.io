@@ -1066,7 +1066,7 @@ function updateCamera(dt) {
 /* ================= main loop ================= */
 let last = performance.now(), tierT = 0, hudT = 0, itemT = 0, roofB = null, fpsAcc = 0, fpsN = 0, fpsT = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); const __p0 = performance.now();
   let dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   if (paused) { renderer.render(scene, camera); return; }
   if (state === 'lobby' || state === 'mm') { updateCamera(dt); renderer.render(scene, camera); return; }
@@ -1113,7 +1113,7 @@ function frame(now) {
   hudT -= dt; if (hudT <= 0) { hudT = 0.1; updateHud(); }
   // adaptive quality
   if (state === 'play' && p.state === 'play') { fpsAcc += dt; fpsN++; fpsT += dt; if (fpsT > 6) { const fps = fpsN / fpsAcc; if (settings.quality === 'auto' && fps < 24 && qName !== 'low') applyQuality(qName === 'high' ? 'med' : 'low', true); fpsAcc = fpsN = fpsT = 0; } }
-  renderer.render(scene, camera);
+  const __p1 = performance.now(); renderer.render(scene, camera); const __p2 = performance.now(); window.__perf = { js: __p1 - __p0, gl: __p2 - __p1 };
 }
 function applyQuality(name, auto) {
   qName = name; Q = QUALITY[name]; sun.castShadow = Q.shadows; scene.fog.far = Q.fog; resize(); if (auto && player) toast('تم خفض الجودة تلقائياً لتحسين السرعة');
