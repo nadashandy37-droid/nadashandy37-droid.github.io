@@ -59,9 +59,9 @@ function resize() {
 addEventListener('resize', resize);
 
 /* ================= lights & sky ================= */
-const hemi = new THREE.HemisphereLight(0xdfeaff, 0x56603f, 0.85);
+const hemi = new THREE.HemisphereLight(0xdfeaff, 0x8a8f78, 1.6);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.3);
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
 sun.position.set(80, 120, 50);
 sun.castShadow = Q.shadows;
 sun.shadow.mapSize.set(Q.sm || 1024, Q.sm || 1024);
@@ -357,6 +357,7 @@ function overlaps(list, x0, x1, z0, z1, pad) { for (const b of list) if (x0 < b.
   iWall.instanceMatrix.needsUpdate = true; if (iWall.instanceColor) iWall.instanceColor.needsUpdate = true;
   for (const im of [iFloor, iRoof, iGlass, iCrate, iTrim]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
 })();
+
 function setRoofVisible(b, vis) {
   const s = vis ? 1 : 0.0001;
   EUL.set(0, 0, 0); Qt.setFromEuler(EUL); V3.set(b.rx, b.ry, b.rz); S3.set(b.rw * s, 0.35 * s, b.rd * s); M4.compose(V3, Qt, S3);
@@ -642,6 +643,81 @@ function poseHuman(h, e, t) {
 /* clouds */
 const clouds = new THREE.Group();
 (function () { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, fog: false, depthWrite: false }); for (let i = 0; i < 16; i++) { const g = new THREE.Group(); const a = mr() * TAU, r = mrand(150, 520); for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(mrand(18, 34), 8, 6), m); s.position.set(k * 24 - 48 + mrand(-6, 6), mrand(-4, 6), mrand(-12, 12)); s.scale.y = 0.38; g.add(s); } g.position.set(Math.cos(a) * r, mrand(190, 260), Math.sin(a) * r); g.rotation.y = mr() * 3; clouds.add(g); } scene.add(clouds); })();
+
+/* ================= props: roads, vehicles, barriers, fences, towers ================= */
+(function genProps() {
+  const rr = mulberry(777), rp = (a) => a[(rr() * a.length) | 0], rn = (a, b) => a + rr() * (b - a);
+  const mk = (max, mat, shadow = true) => { const m = mkInst(boxG, mat, max); m.castShadow = shadow; return m; };
+  const iMark = mk(700, new THREE.MeshStandardMaterial({ roughness: 0.9 }), false);
+  const iPole = mk(900, new THREE.MeshStandardMaterial({ color: 0x555a5e, roughness: 0.6, metalness: 0.4 }));
+  const iBar = mk(300, new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.95 }));
+  const iCont = mk(120, new THREE.MeshStandardMaterial({ map: texMetal, roughness: 0.6, metalness: 0.3 }));
+  const iPanel = mk(500, new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.5, metalness: 0.5, transparent: true, opacity: 0.32, side: THREE.DoubleSide }), false);
+  const links = [[0, 2], [2, 3], [2, 7], [7, 1], [1, 5], [0, 4], [4, 2], [6, 1], [2, 6], [3, 5]];
+  const free = (x0, x1, z0, z1, pad) => !overlaps(buildings, x0, x1, z0, z1, pad);
+  // road markings + poles
+  for (const [a, b] of links) {
+    const A = TOWNS[a], B = TOWNS[b], L = Math.hypot(B.x - A.x, B.z - A.z), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, ry = Math.atan2(dx, dz);
+    for (let s = 20; s < L - 20; s += 7) {
+      const x = A.x + dx * s, z = A.z + dz * s, g = groundH(x, z); if (g < 0.9 || Math.hypot(x, z) > 470) continue;
+      if (!free(x - 1, x + 1, z - 1, z + 1, 0.5)) continue;
+      addInst(iMark, x, g + 0.07, z, 0.16, 0.05, 2.8, ry, 0xe8dfa0);
+    }
+    for (let s = 35; s < L - 20; s += 45) {
+      const side = ((s / 45) | 0) % 2 ? 1 : -1, x = A.x + dx * s - dz * 5.2 * side, z = A.z + dz * s + dx * 5.2 * side, g = groundH(x, z); if (g < 0.9 || Math.hypot(x, z) > 470) continue;
+      if (!free(x - 1, x + 1, z - 1, z + 1, 1)) continue;
+      addInst(iPole, x, g + 3.5, z, 0.16, 7, 0.16, 0, 0x6a5a48); addInst(iPole, x, g + 6.9, z, 0.2, 0.18, 1.6, ry, 0x6a5a48); addInst(iPole, x, g + 6.9, z + 0, 0.5, 0.1, 0.3, ry, 0xf0e8c0);
+    }
+  }
+  // vehicles
+  const VCOL = [0x8a2f2a, 0x2f4a6a, 0xc8c8c4, 0x2a2d30, 0x6a6e48, 0xb88a2a, 0x555a60, 0x3a5a4a];
+  const wheel = (L, x, y, z) => L.push(bake(CYL(0.36, 0.36, 0.26, 14), 0x161616, [x, y, z], [0, 0, R90]));
+  const vGeo = {};
+  function vehicle(type, col) {
+    const key = type + col; if (vGeo[key]) return vGeo[key]; const L = [], gl = 0x1b2630;
+    if (type === 'car') { L.push(bake(BX(1.8, 0.55, 4.2), col, [0, 0.62, 0])); L.push(bake(BX(1.62, 0.5, 2.1), gl, [0, 1.12, -0.2])); L.push(bake(BX(1.56, 0.08, 1.9), col, [0, 1.4, -0.2])); L.push(bake(BX(1.7, 0.12, 0.3), 0x222222, [0, 0.4, 2.05])); }
+    else if (type === 'pickup') { L.push(bake(BX(1.9, 0.6, 5.0), col, [0, 0.68, 0])); L.push(bake(BX(1.7, 0.6, 1.6), gl, [0, 1.25, 0.6])); L.push(bake(BX(1.64, 0.08, 1.4), col, [0, 1.56, 0.6])); L.push(bake(BX(1.8, 0.35, 1.7), col, [0, 1.05, -1.5])); }
+    else if (type === 'van') { L.push(bake(BX(2.0, 1.9, 5.2), col, [0, 1.3, 0])); L.push(bake(BX(1.8, 0.7, 0.1), gl, [0, 1.75, 2.62])); L.push(bake(BX(2.02, 0.12, 5.0), 0xdddddd, [0, 2.3, 0])); }
+    else { L.push(bake(BX(2.4, 3.0, 5.8), 0xd8d6d0, [0, 2.0, -1.2])); L.push(bake(BX(2.3, 1.8, 1.8), col, [0, 1.5, 2.6])); L.push(bake(BX(2.0, 0.6, 0.1), gl, [0, 2.1, 3.52])); L.push(bake(BX(2.2, 0.35, 8.4), 0x2a2a2a, [0, 0.55, 0.2])); }
+    const hz = type === 'truck' ? 2.8 : type === 'pickup' ? 1.6 : 1.3; for (const sx of [-0.92, 0.92]) for (const sz of [-hz, hz]) wheel(L, sx, 0.36, sz);
+    return vGeo[key] = mergeG(L);
+  }
+  const vMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.45 });
+  const park = [];
+  function placeVehicle(x, z, ry, type) {
+    const g = groundH(x, z); if (g < 0.9 || slopeAt(x, z) > 0.2) return false;
+    const horiz = Math.abs(Math.sin(ry)) > 0.7, hl = type === 'truck' ? 4.4 : 2.7, hw = 1.3, ex = horiz ? hl : hw, ez = horiz ? hw : hl;
+    if (!free(x - ex, x + ex, z - ez, z + ez, 1.5)) return false; for (const p of park) if (Math.abs(p[0] - x) < ex + p[2] && Math.abs(p[1] - z) < ez + p[3]) return false;
+    park.push([x, z, ex, ez]);
+    const m = new THREE.Mesh(vehicle(type, rp(VCOL)), vMat); m.position.set(x, g, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    addWall(x - ex, x + ex, z - ez, z + ez, g, g + (type === 'car' ? 1.5 : type === 'pickup' ? 1.6 : 2.6)); return true;
+  }
+  const kindVeh = { port: ['truck', 'van', 'pickup'], factory: ['truck', 'pickup', 'van'], village: ['car', 'car', 'pickup'], fort: ['pickup', 'van'], farm: ['pickup', 'truck'], station: ['car', 'van', 'car'], beach: ['car', 'van'], quarry: ['truck', 'pickup'] };
+  for (const t of TOWNS) {
+    for (let i = 0, n = 0; i < 80 && n < 7; i++) { const a = rr() * TAU, r = rn(6, t.r - 6); if (placeVehicle(t.x + Math.cos(a) * r, t.z + Math.sin(a) * r, rr() < 0.5 ? 0 : R90 + (rr() < 0.5 ? 0 : Math.PI), rp(kindVeh[t.kind]))) n++; }
+  }
+  // roadside cars on roads
+  for (const [a, b] of links) { const A = TOWNS[a], B = TOWNS[b], L = Math.hypot(B.x - A.x, B.z - A.z), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L; for (let k = 0; k < 2; k++) { const s = rn(70, L - 70); placeVehicle(A.x + dx * s - dz * 3.2, A.z + dz * s + dx * 3.2, Math.atan2(dx, dz) + (rr() < 0.5 ? 0 : Math.PI), rp(['car', 'pickup', 'van'])); } }
+  // jersey barriers + fences
+  const barrier = (x, z, alongX) => { const g = groundH(x, z), L = 3.2; if (g < 0.9) return; const ex = alongX ? L / 2 : 0.4, ez = alongX ? 0.4 : L / 2; if (!free(x - ex, x + ex, z - ez, z + ez, 1)) return; addInst(iBar, x, g + 0.5, z, alongX ? L : 0.7, 1.0, alongX ? 0.7 : L, 0, 0x9a978f); addInst(iBar, x, g + 0.15, z, alongX ? L + 0.1 : 1.0, 0.3, alongX ? 1.0 : L + 0.1, 0, 0x8a877f); addWall(x - ex, x + ex, z - ez, z + ez, g, g + 1.0); };
+  for (const t of TOWNS) { for (let i = 0; i < 4; i++) { const a = rr() * TAU, r = rn(10, t.r), x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r, ax = rr() < 0.5; for (let k = 0; k < 3; k++) barrier(x + (ax ? k * 3.3 : 0), z + (ax ? 0 : k * 3.3), ax); } }
+  const fence = (x, z, len, alongX) => { const n = Math.ceil(len / 3); for (let k = 0; k < n; k++) { const px = x + (alongX ? k * 3 : 0), pz = z + (alongX ? 0 : k * 3), g = groundH(px, pz); if (g < 0.9 || !free(px - 1.6, px + 1.6, pz - 1.6, pz + 1.6, 0.6)) continue; addInst(iPole, px, g + 1.0, pz, 0.1, 2.0, 0.1, 0, 0x6a6e72); addInst(iPole, px + (alongX ? 1.5 : 0), g + 1.95, pz + (alongX ? 0 : 1.5), alongX ? 3 : 0.06, 0.06, alongX ? 0.06 : 3, 0, 0x6a6e72); addInst(iPanel, px + (alongX ? 1.5 : 0), g + 1.0, pz + (alongX ? 0 : 1.5), alongX ? 3 : 0.03, 1.8, alongX ? 0.03 : 3, 0, 0xaab0b4); addWall(alongX ? px : px - 0.08, alongX ? px + 3 : px + 0.08, alongX ? pz - 0.08 : pz, alongX ? pz + 0.08 : pz + 3, g, g + 1.8); } };
+  for (const t of TOWNS) { if (t.kind === 'beach') continue; for (let i = 0; i < 4; i++) { const a = rr() * TAU, r = rn(14, t.r), x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r, ax = rr() < 0.5; fence(x, z, rn(9, 24), ax); if (rr() < 0.6) fence(x + (ax ? 0 : 0), z + (ax ? 0 : 0), rn(9, 18), !ax); } }
+  // containers at the port and factory
+  for (const ti of [0, 1]) { const t = TOWNS[ti]; for (let i = 0, n = 0; i < 60 && n < 8; i++) { const a = rr() * TAU, r = rn(8, t.r - 6), x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r, g = groundH(x, z), ax = rr() < 0.5, w = ax ? 12 : 2.6, d = ax ? 2.6 : 12; if (g < 0.9 || !free(x - w / 2, x + w / 2, z - d / 2, z + d / 2, 2)) continue; let ok = true; for (const p of park) if (Math.abs(p[0] - x) < w / 2 + p[2] && Math.abs(p[1] - z) < d / 2 + p[3]) ok = false; if (!ok) continue; park.push([x, z, w / 2, d / 2]); const col = rp([0x9a3a2a, 0x2a5a8a, 0x3a7a4a, 0xc89a30, 0x8a8a8a]); addInst(iCont, x, g + 1.3, z, w, 2.6, d, 0, col); addWall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, g, g + 2.6); if (rr() < 0.4) { addInst(iCont, x, g + 3.9, z, w, 2.6, d, 0, rp([0x9a3a2a, 0x2a5a8a, 0xc89a30])); addWall(x - w / 2, x + w / 2, z - d / 2, z + d / 2, g + 2.6, g + 5.2); } n++; } }
+  // landmark towers: radio tower at the factory, water tower in the village
+  function lattice(cx, cz, h, w0) {
+    const g = groundH(cx, cz); const red = 0xc9302c, wht = 0xeeeeee;
+    for (let k = 0; k < 8; k++) { const y0 = g + k * h / 8, yh = h / 8, w = w0 * (1 - k * 0.1), col = k % 2 ? wht : red;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) addInst(iPole, cx + sx * w / 2, y0 + yh / 2, cz + sz * w / 2, 0.35, yh + 0.1, 0.35, 0, col);
+      addInst(iPole, cx, y0 + yh, cz - w / 2, w, 0.2, 0.2, 0, col); addInst(iPole, cx, y0 + yh, cz + w / 2, w, 0.2, 0.2, 0, col); addInst(iPole, cx - w / 2, y0 + yh, cz, 0.2, 0.2, w, 0, col); addInst(iPole, cx + w / 2, y0 + yh, cz, 0.2, 0.2, w, 0, col);
+      addInst(iPole, cx, y0 + yh / 2, cz - w / 2, 0.14, yh * 1.3, 0.14, 0, col, 0.5); addInst(iPole, cx, y0 + yh / 2, cz + w / 2, 0.14, yh * 1.3, 0.14, 0, col, -0.5); }
+    addInst(iPole, cx, g + h + 4, cz, 0.3, 8, 0.3, 0, 0xcccccc); addWall(cx - w0 / 2, cx + w0 / 2, cz - w0 / 2, cz + w0 / 2, g, g + h);
+  }
+  { const t = TOWNS[1]; for (let i = 0; i < 40; i++) { const x = t.x + rn(-t.r, t.r) * 0.9, z = t.z + rn(-t.r, t.r) * 0.9; if (free(x - 5, x + 5, z - 5, z + 5, 4) && groundH(x, z) > 1.5) { lattice(x, z, 46, 7); break; } } }
+  { const t = TOWNS[2]; for (let i = 0; i < 60; i++) { const x = t.x + rn(-t.r, t.r) * 0.8, z = t.z + rn(-t.r, t.r) * 0.8; if (free(x - 5, x + 5, z - 5, z + 5, 4) && groundH(x, z) > 1.5) { const g = groundH(x, z); for (const sx of [-1, 1]) for (const sz of [-1, 1]) addInst(iPole, x + sx * 2, g + 5.5, z + sz * 2, 0.35, 11, 0.35, 0, 0x6a6e72); const tank = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 4.2, 18), new THREE.MeshStandardMaterial({ color: 0x9aa6a8, roughness: 0.5, metalness: 0.5 })); tank.position.set(x, g + 13, z); tank.castShadow = true; scene.add(tank); const cap = new THREE.Mesh(new THREE.ConeGeometry(3.3, 1.8, 18), tank.material); cap.position.set(x, g + 16, z); scene.add(cap); addWall(x - 2.3, x + 2.3, z - 2.3, z + 2.3, g, g + 11); break; } } }
+  for (const im of [iMark, iPole, iBar, iCont, iPanel]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+})();
 
 /* ================= state ================= */
 const ents = []; const items = []; let player = null;
