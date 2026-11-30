@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e1418">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>الجزيرة الأخيرة</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:'Segoe UI',Tahoma,'Noto Kufi Arabic',Arial,sans-serif;color:#fff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center}
+#loading{display:flex;background:#0e1418;z-index:50;font-size:1.3rem}
+#lobby{display:block;pointer-events:none;z-index:5}
+#lobby>*{pointer-events:auto}
+.title{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:18px;text-shadow:0 2px 12px #000}
+.title h1{font-size:2rem;font-weight:900;letter-spacing:.5px}
+.title p{opacity:.85;font-size:.9rem;margin-top:2px}
+.side{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;width:min(210px,38vw)}
+.pill{font-family:inherit;font-size:.95rem;font-weight:700;color:#fff;background:rgba(10,16,20,.62);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:11px 12px;backdrop-filter:blur(4px)}
+.pill:active{background:rgba(255,255,255,.2)}
+#startBtn{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 22px);left:50%;transform:translateX(-50%);font-family:inherit;font-size:1.5rem;font-weight:900;color:#1a1200;background:linear-gradient(#ffd24a,#ffa216);border:none;border-radius:16px;padding:14px 48px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#startBtn:active{transform:translateX(-50%) scale(.97)}
+.info{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 92px);left:50%;transform:translateX(-50%);text-align:center;font-size:.85rem;text-shadow:0 1px 6px #000;width:90%;line-height:1.6}
+#installBtn{display:none}
+#tipTxt{display:none;opacity:.85}
+#hud{position:fixed;inset:0;display:none;z-index:4}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;font-family:inherit;font-weight:800;color:#fff;background:rgba(15,20,24,.5);border:2px solid rgba(255,255,255,.55);border-radius:50%;font-size:1.3rem;touch-action:none}
+.btn:active,.btn.down{background:rgba(255,170,30,.7)}
+#fireBtn{right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 30px);width:92px;height:92px;font-size:2rem;border-color:#ff7a3a}
+#jumpBtn{right:130px;bottom:calc(env(safe-area-inset-bottom) + 140px);width:56px;height:56px}
+#crouchBtn{right:24px;bottom:calc(env(safe-area-inset-bottom) + 142px);width:56px;height:56px}
+#reloadBtn{right:128px;bottom:calc(env(safe-area-inset-bottom) + 40px);width:56px;height:56px}
+#planeBtn{display:none;left:50%;bottom:22%;transform:translateX(-50%);border-radius:16px;padding:14px 36px;font-size:1.6rem;background:rgba(255,170,30,.9);color:#1a1200}
+#combat{display:none}
+#bandBtn,#kitBtn{width:54px;height:54px;font-size:1rem;border-radius:14px;right:200px}
+#bandBtn{bottom:calc(env(safe-area-inset-bottom) + 36px)}#kitBtn{bottom:calc(env(safe-area-inset-bottom) + 100px)}
+#pickBtn{display:none;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 165px);border-radius:12px;padding:10px 18px;font-size:1rem;background:rgba(40,160,255,.85);white-space:nowrap}
+#pauseBtn{top:calc(env(safe-area-inset-top) + 8px);left:8px;width:40px;height:40px;font-size:1rem}
+#mini{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:8px;width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#0006}
+#top{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:58px;display:flex;gap:6px;font-weight:800}
+#top div{background:rgba(10,16,20,.6);padding:5px 10px;border-radius:9px;font-size:.95rem}
+#zoneTxt{position:absolute;top:calc(env(safe-area-inset-top) + 48px);left:50%;transform:translateX(-50%);background:rgba(10,16,20,.55);padding:4px 14px;border-radius:9px;font-size:.9rem;font-weight:700;white-space:nowrap}
+#feed{position:absolute;top:calc(env(safe-area-inset-top) + 134px);right:8px;display:flex;flex-direction:column;gap:3px;align-items:flex-end;font-size:.75rem;max-width:55vw}
+#feed div{background:rgba(10,16,20,.6);padding:3px 8px;border-radius:6px;direction:rtl}
+#feed .me{background:rgba(230,150,20,.85);color:#111}#feed .dead{background:rgba(190,30,30,.85)}
+#bars{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:50%;transform:translateX(-50%);width:min(250px,40vw);display:flex;flex-direction:column;gap:4px}
+.bar{height:13px;background:rgba(0,0,0,.55);border-radius:7px;overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;width:100%;background:#8be04a}#arFill{background:#5fb4ff}
+.bar>b{position:absolute;inset:0;font-size:.62rem;line-height:13px;text-align:center}
+#wrow{display:flex;gap:5px;justify-content:center;align-items:center;font-size:.85rem}
+.ws{background:rgba(10,16,20,.6);padding:4px 9px;border-radius:8px;border:1.5px solid transparent;min-width:70px;text-align:center}
+.ws.on{border-color:#ffb020;background:rgba(255,160,20,.35)}
+#ammoTxt{font-weight:900;font-size:1.05rem;min-width:70px;text-align:center}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
+#combat .cr{display:block}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;border:2px solid #fff;transform:rotate(45deg)}#hitm.head{border-color:#f33}
+#flash{position:absolute;inset:0;background:radial-gradient(transparent 40%,#d00);opacity:0;pointer-events:none}
+#bf{position:absolute;inset:0;pointer-events:none}#bf.out{box-shadow:inset 0 0 90px 20px rgba(40,100,255,.5)}
+#dir{position:absolute;left:50%;top:50%;width:0;height:0;margin:0;opacity:0;pointer-events:none}
+#dir::after{content:'';position:absolute;left:-14px;top:-90px;border:14px solid transparent;border-bottom:26px solid rgba(255,40,40,.85);border-top:0}
+#toast{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:rgba(10,16,20,.7);padding:8px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#cast{display:none;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translateX(-50%);width:130px;height:8px;background:#0008;border-radius:4px;overflow:hidden}#cast>i{display:block;height:100%;background:#7dff9a;width:0}
+#joyBase{display:none;position:absolute;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);pointer-events:none}
+#joyKnob{position:absolute;left:30px;top:30px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.5)}
+#pausePanel,#endScr,#mmScr{background:rgba(5,8,10,.82);z-index:30}
+#endScr{z-index:40}
+#endTitle{font-size:2rem;font-weight:900;color:#ffd24a}#endStats{font-size:1.15rem;line-height:2}
+.big{font-family:inherit;font-size:1.2rem;font-weight:800;color:#1a1200;background:#ffb020;border:none;border-radius:12px;padding:12px 32px}
+#mmTxt{font-size:1.5rem;font-weight:800}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading" class="scr">جاري التحميل...</div>
+<div id="lobby">
+  <div class="title"><h1>الجزيرة الأخيرة</h1><p>٥١ لاعباً، دائرة تضيق، ناجٍ واحد فقط</p></div>
+  <div class="side">
+    <button class="pill" id="lookBtn"></button>
+    <button class="pill" id="diffBtn"></button>
+    <button class="pill" id="qualBtn"></button>
+    <button class="pill" id="sndBtn"></button>
+    <button class="pill" id="installBtn">📲 ثبّتي اللعبة على الشاشة</button>
+  </div>
+  <div class="info"><div id="bestTxt"></div><div id="offTxt">أول مرة لازم نت، وبعدها تشتغل بدون إنترنت</div><div id="tipTxt">للتثبيت: من قائمة المتصفح ⋮ اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</div></div>
+  <button id="startBtn">ابدأ المعركة</button>
+</div>
+<div id="mmScr" class="scr"><div id="mmTxt"></div></div>
+<div id="hud">
+  <div id="bf"></div><div id="flash"></div><div id="dir"></div>
+  <canvas id="mini" width="236" height="236"></canvas>
+  <div id="top"><div>👥 <span id="alive">51</span></div><div>🎯 <span id="kills">0</span></div></div>
+  <div id="zoneTxt"></div><div id="feed"></div><div id="toast"></div>
+  <div id="cross"></div><div id="hitm"></div>
+  <div id="bars"><div id="wrow"><div id="ws0" class="ws btn" style="position:static;border-radius:8px;font-size:.85rem;border-width:1.5px"></div><div id="ammoTxt"></div><div id="ws1" class="ws btn" style="position:static;border-radius:8px;font-size:.85rem;border-width:1.5px"></div></div>
+    <div class="bar"><i id="arFill" style="width:0"></i><b id="arTxt"></b></div><div class="bar"><i id="hpFill"></i><b id="hpTxt"></b></div></div>
+  <div id="cast"><i></i></div>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button class="btn" id="pauseBtn">⏸</button>
+  <button class="btn" id="planeBtn">🪂 اقفز</button>
+  <div id="combat">
+    <button class="btn" id="fireBtn">🔥</button><button class="btn" id="jumpBtn">⤴</button><button class="btn" id="crouchBtn">🧎</button><button class="btn" id="reloadBtn">⟳</button>
+    <button class="btn" id="bandBtn">🩹 0</button><button class="btn" id="kitBtn">➕ 0</button><button class="btn" id="pickBtn">خدي</button>
+  </div>
+</div>
+<div id="pausePanel" class="scr"><h2>إيقاف مؤقت</h2><button class="big" id="resumeBtn">كملي</button><button class="big" id="quitBtn" style="background:#ddd">خروج للوبي</button></div>
+<div id="endScr" class="scr"><div id="endTitle"></div><div id="endStats"></div><button class="big" id="endBtn">العودة للوبي</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
