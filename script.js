@@ -6,6 +6,6 @@
     taps++;
     clearTimeout(timer);
     timer = setTimeout(() => { taps = 0; }, 1500);
-    if (taps >= 5) { taps = 0; location.href = 'fannan.html'; }
+    if (taps >= 5) { taps = 0; location.href = 'fannan/'; }
   });
 })();
