@@ -44,6 +44,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
 #bandBtn{bottom:calc(env(safe-area-inset-bottom) + 36px)}#kitBtn{bottom:calc(env(safe-area-inset-bottom) + 100px)}
 #pickBtn{display:none;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 165px);border-radius:12px;padding:10px 18px;font-size:1rem;background:rgba(40,160,255,.85);white-space:nowrap}
 #pauseBtn{top:calc(env(safe-area-inset-top) + 8px);left:8px;width:40px;height:40px;font-size:1rem}
+#scopeBtn{right:24px;bottom:calc(env(safe-area-inset-bottom) + 208px);width:56px;height:56px}
+#zoomBtn{display:none;right:200px;bottom:calc(env(safe-area-inset-bottom) + 170px);width:50px;height:50px;font-size:.95rem}
+#proneBtn{right:130px;bottom:calc(env(safe-area-inset-bottom) + 206px);width:52px;height:52px;font-size:1.1rem}
+#sprintBtn{left:calc(env(safe-area-inset-left) + 70px);bottom:calc(env(safe-area-inset-bottom) + 170px);width:54px;height:54px}
+#sprintBtn.on{background:rgba(255,170,30,.8)}
+#viewBtn,#swapBtn{left:8px;width:40px;height:40px;font-size:1rem}
+#viewBtn{top:calc(env(safe-area-inset-top) + 56px)}#swapBtn{top:calc(env(safe-area-inset-top) + 104px)}
+#scopeOv{display:none;position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 33vmin,#000 33.4vmin)}
+#scopeRing{position:absolute;left:50%;top:50%;width:66.8vmin;height:66.8vmin;margin:-33.4vmin;border-radius:50%;border:2px solid #000;box-shadow:inset 0 0 40px 6px rgba(0,0,0,.6)}
+#scopeH{position:absolute;left:calc(50% - 33vmin);right:calc(50% - 33vmin);top:50%;height:1.5px;background:rgba(0,0,0,.85)}
+#scopeV{position:absolute;top:calc(50% - 33vmin);bottom:calc(50% - 33vmin);left:50%;width:1.5px;background:rgba(0,0,0,.85)}
+#redDot{display:none;position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;border:2px solid rgba(255,40,40,.75);box-shadow:0 0 8px rgba(255,0,0,.6)}
+#redDot:after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 6px #f00}
 #mini{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:8px;width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#0006}
 #top{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:58px;display:flex;gap:6px;font-weight:800}
 #top div{background:rgba(10,16,20,.6);padding:5px 10px;border-radius:9px;font-size:.95rem}
@@ -86,6 +99,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
     <button class="pill" id="lookBtn"></button>
     <button class="pill" id="diffBtn"></button>
     <button class="pill" id="qualBtn"></button>
+    <button class="pill" id="sensBtn"></button>
     <button class="pill" id="sndBtn"></button>
     <button class="pill" id="installBtn">📲 ثبّتي اللعبة على الشاشة</button>
   </div>
@@ -98,7 +112,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
   <canvas id="mini" width="236" height="236"></canvas>
   <div id="top"><div>👥 <span id="alive">51</span></div><div>🎯 <span id="kills">0</span></div></div>
   <div id="zoneTxt"></div><div id="feed"></div><div id="toast"></div>
-  <div id="cross"></div><div id="hitm"></div>
+  <div id="scopeOv"><div id="scopeRing"></div><div id="scopeH"></div><div id="scopeV"></div></div><div id="redDot"></div><div id="cross"></div><div id="hitm"></div>
   <div id="bars"><div id="wrow"><div id="ws0" class="ws btn" style="position:static;border-radius:8px;font-size:.85rem;border-width:1.5px"></div><div id="ammoTxt"></div><div id="ws1" class="ws btn" style="position:static;border-radius:8px;font-size:.85rem;border-width:1.5px"></div></div>
     <div class="bar"><i id="arFill" style="width:0"></i><b id="arTxt"></b></div><div class="bar"><i id="hpFill"></i><b id="hpTxt"></b></div></div>
   <div id="cast"><i></i></div>
@@ -107,6 +121,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0e1418;font-family:
   <button class="btn" id="planeBtn">🪂 اقفز</button>
   <div id="combat">
     <button class="btn" id="fireBtn">🔥</button><button class="btn" id="jumpBtn">⤴</button><button class="btn" id="crouchBtn">🧎</button><button class="btn" id="reloadBtn">⟳</button>
+    <button class="btn" id="scopeBtn">🎯</button><button class="btn" id="zoomBtn">×2</button><button class="btn" id="proneBtn">🛌</button><button class="btn" id="sprintBtn">🏃</button><button class="btn" id="viewBtn">👁</button><button class="btn" id="swapBtn">⇄</button>
     <button class="btn" id="bandBtn">🩹 0</button><button class="btn" id="kitBtn">➕ 0</button><button class="btn" id="pickBtn">خدي</button>
   </div>
 </div>

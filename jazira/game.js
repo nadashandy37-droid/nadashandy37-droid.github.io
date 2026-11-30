@@ -27,7 +27,7 @@ const QUALITY = {
   med: { pr: 1.15, shadows: true, sm: 1024, aa: false, fog: 230, bots: 16 },
   high: { pr: 1.6, shadows: true, sm: 2048, aa: true, fog: 300, bots: 22 }
 };
-const settings = Object.assign({ quality: 'auto', diff: 1, sound: true, sens: 1 }, JSON.parse(localStorage.getItem('jz_settings') || '{}'));
+const settings = Object.assign({ quality: 'auto', diff: 1, sound: true, sens: 1, fpp: false, side: 1 }, JSON.parse(localStorage.getItem('jz_settings') || '{}'));
 function saveSettings() { localStorage.setItem('jz_settings', JSON.stringify(settings)); }
 let rotMode = false;
 const VW = () => rotMode ? innerHeight : innerWidth, VH = () => rotMode ? innerWidth : innerHeight;
@@ -420,6 +420,7 @@ const WEAPONS = {
   shotgun: { n: 'قاصف', ammo: 'shell', dmg: 12, rate: 0.85, mag: 5, reload: 2.6, spread: 7, range: 45, pellets: 8, auto: false, recoil: 0.05, tier: 3, snd: 0.6 },
   sniper: { n: 'نسر-٩٨', ammo: 'rifle', dmg: 95, rate: 1.5, mag: 5, reload: 3.2, spread: 0.2, range: 400, pellets: 1, auto: false, recoil: 0.06, tier: 5, snd: 0.5 }
 };
+const ZOOMS = { pistol: [[52, 'نقطة']], smg: [[50, 'نقطة']], shotgun: [[55, 'نقطة']], ar1: [[50, 'نقطة'], [36, '×٢'], [20, '×٤']], ar2: [[50, 'نقطة'], [36, '×٢'], [20, '×٤']], sniper: [[20, '×٤'], [10, '×٨']] };
 const AMMO_N = { light: 'خفيفة', rifle: 'بنادق', shell: 'خرطوش' };
 /* ===== baked geometry helpers (vertex-coloured, merged => few draw calls) ===== */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -540,13 +541,15 @@ function poseHuman(h, e, t) {
     h.legL.g.rotation.x = s1 * A * 1.15; h.legR.g.rotation.x = s2 * A * 1.15;
     h.legL.k.rotation.x = A * 1.5 * Math.max(0, Math.cos(ph)); h.legR.k.rotation.x = A * 1.5 * Math.max(0, Math.cos(ph + Math.PI));
   }
-  h.body.rotation.x = clamp(sp * 0.012, 0, 0.1);
+  h.body.rotation.x = e.prone ? 1.5 : clamp(sp * (e.sprint ? 0.028 : 0.012), 0, e.sprint ? 0.24 : 0.1);
+  if (e.prone) { h.body.position.y = 0.14; h.legL.g.rotation.x = s1 * A * 0.35; h.legR.g.rotation.x = s2 * A * 0.35; }
   if (h.gun) {
     const p = e.pitch || 0;
     h.torso.rotation.set(p * 0.35 + 0.02, -0.18 + s1 * 0.03 * A, 0);
     h.armR.g.rotation.set(-0.95 + p * 0.55, 0.1, 0.05); h.armR.e.rotation.set(-1.0, 0.15, 0);
     h.armL.g.rotation.set(-1.0 + p * 0.55, -0.5, -0.25); h.armL.e.rotation.set(-0.9, -0.25, 0);
     h.gunHold.rotation.set(p * 0.55, 0.12, 0);
+    if (e.sprint) { h.torso.rotation.x = 0.12; h.armR.g.rotation.set(-0.45 + s2 * 0.5 * A, 0.1, 0.05); h.armR.e.rotation.set(-1.1, 0.15, 0); h.armL.g.rotation.set(-0.7 + s1 * 0.5 * A, -0.45, -0.2); h.armL.e.rotation.set(-1.0, -0.2, 0); h.gunHold.rotation.set(0.45, 0.12, 0); }
   } else {
     h.torso.rotation.set(0.03 + A * 0.07 + breathe, s1 * 0.12 * A, 0);
     h.armL.g.rotation.set(s2 * A * 1.0, 0, -0.07); h.armR.g.rotation.set(s1 * A * 1.0, 0, 0.07);
@@ -731,7 +734,7 @@ function kill(t, by, wname, head) {
 function shoot(e, ox, oy, oz, dx, dy, dz) {
   const w = curW(e); const W = WEAPONS[w.t];
   w.mag--; w.cd = W.rate;
-  const spread = (W.spread + (e.bloom || 0) * 4) * Math.PI / 180;
+  const spread = (W.spread + (e.bloom || 0) * 4) * (e.adsT > 0.6 ? 0.45 : 1) * Math.PI / 180;
   sfx('shot', e.x, e.z, W.snd);
   if (e.isPlayer) { e.bloom = Math.min((e.bloom || 0) + 0.15, 1.2); e.pitch += W.recoil * rand(0.7, 1.3); e.yaw += rand(-0.3, 0.3) * W.recoil; shotKick = 1; }
   let drawn = false;
@@ -946,7 +949,8 @@ function usePlayerHeal(kind) {
 }
 function updatePlayer(dt) {
   const p = player;
-  p.yaw -= lookDX * 0.0055 * settings.sens; p.pitch = clamp(p.pitch - lookDY * 0.0045 * settings.sens, -1.15, 1.2); lookDX = lookDY = 0;
+  const zf = p.state === 'play' ? (camera.fov / 70) : 1; p.ads = !!p.ads && p.state === 'play' && p.alive && !!curW(p); p.adsT = lerp(p.adsT || 0, p.ads ? 1 : 0, clamp(dt * 10, 0, 1));
+  const lk = settings.sens * (0.35 + 0.65 * zf); p.yaw -= lookDX * 0.0055 * lk; p.pitch = clamp(p.pitch - lookDY * 0.0045 * lk, -1.15, 1.2); lookDX = lookDY = 0;
   if (keys.ArrowLeft) p.yaw += 2 * dt; if (keys.ArrowRight) p.yaw -= 2 * dt;
   let mx = joy.x, my = joy.y; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1; if (keys.KeyD) mx += 1; if (keys.KeyA) mx -= 1;
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
@@ -961,12 +965,20 @@ function updatePlayer(dt) {
     return;
   }
   // ground
-  p.crouch = !!keys.crouch;
-  let spd = p.crouch ? 2.0 : (ml > 0.9 ? 6.2 : 4.0) * (ml < 0.9 ? clamp(ml / 0.9 + 0.2, 0.3, 1) : 1); if (p.healKind) spd *= 0.55; if (p.y > groundH(p.x, p.z) + 0.2) spd *= 0.9;
-  const tvx = (fx * my + rx * mx) * spd, tvz = (fz * my + rz * mx) * spd; p.vx = lerp(p.vx || 0, tvx, clamp(dt * 12, 0, 1)); p.vz = lerp(p.vz || 0, tvz, clamp(dt * 12, 0, 1));
+  const wantFire0 = fireHeld || keys.fire;
+  const run = (ml > 0.93 && my > 0.25) || keys.ShiftLeft;
+  if (run && !p.sprintLock) p.autoSpr = true; else if (!run) p.autoSpr = false;
+  p.prone = !!keys.prone; p.crouch = !!keys.crouch || p.prone;
+  let sp = !!(p.autoSpr || keys.sprint) && ml > 0.1 && !p.crouch && !p.healKind && !wantFire0 && p.reloadT === undefined;
+  if (p.adsT > 0.5) sp = false;
+  p.sprint = sp;
+  let spd = p.prone ? 1.2 : p.crouch ? 2.1 : sp ? 8.4 : (ml > 0.6 ? 5.6 : 4.0 * clamp(ml / 0.6 + 0.15, 0.35, 1));
+  if (!p.prone && !p.crouch && !sp && ml > 0.1) spd = Math.max(spd, 2.2);
+  if (p.healKind) spd *= 0.55; if (p.y > groundH(p.x, p.z) + 0.2) spd *= 0.92; if (p.ads) spd *= 0.6;
+  const tvx = (fx * my + rx * mx) * spd, tvz = (fz * my + rz * mx) * spd; const acc = ml > 0.05 ? 7 : 11; p.vx = lerp(p.vx || 0, tvx, clamp(dt * acc, 0, 1)); p.vz = lerp(p.vz || 0, tvz, clamp(dt * acc, 0, 1));
   const x0 = p.x, z0 = p.z; moveEnt(p, p.vx, p.vz, dt); p.speed = Math.hypot(p.x - x0, p.z - z0) / Math.max(dt, 0.001);
   const g = groundH(p.x, p.z);
-  if ((jumpReq || keys.Space) && p.y <= g + 0.05 && !p.crouch) { p.vy = 5.2; }
+  if ((jumpReq || keys.Space) && p.y <= g + 0.05) { if (p.crouch) { keys.crouch = false; keys.prone = false; } else p.vy = 5.4; }
   jumpReq = false; p.vy -= 16 * dt; p.y += p.vy * dt; if (p.y < g) { p.y = g; p.vy = 0; }
   updateWeapon(p, dt);
   if (p.healKind) { p.healT -= dt; if (p.healT <= 0) { if (p.healKind === 'kit') { p.hp = Math.min(100, p.hp + 75); p.meds.kit--; } else { p.hp = Math.min(75, Math.max(p.hp, p.hp + 15)); p.meds.band--; } p.healKind = null; toast('تم العلاج'); } }
@@ -1017,7 +1029,9 @@ function updateHud() {
   let zt = ''; if (zone.ph >= 0) { const s = Math.max(0, Math.ceil(zone.t)), mm = Math.floor(s / 60), ss = ('0' + (s % 60)).slice(-2); zt = zone.mode === 'wait' ? 'الدائرة تضيق بعد ' + mm + ':' + ss : 'الدائرة تضيق الآن! ' + mm + ':' + ss; if (Math.hypot(p.x - zone.cx, p.z - zone.cz) > zone.r && p.alive && !p.air && state === 'play') zt = '⚠ خارج المنطقة الآمنة! ادخلي الدائرة'; }
   $('zoneTxt').textContent = zt; $('bf').className = (p.alive && state === 'play' && Math.hypot(p.x - zone.cx, p.z - zone.cz) > zone.r) ? 'out' : '';
   $('planeBtn').style.display = p.state === 'plane' ? 'block' : 'none'; $('combat').style.display = p.state === 'play' ? 'block' : 'none';
-  $('crouchBtn').textContent = keys.crouch ? '⬇' : '🧎';
+  $('crouchBtn').textContent = keys.crouch ? '⬇' : '🧎'; $('proneBtn').style.background = keys.prone ? 'rgba(255,170,30,.8)' : ''; $('scopeBtn').style.background = p.ads ? 'rgba(255,170,30,.8)' : '';
+  const zl = zoomList(p), big = p.ads && zl && curZoomFov(p) <= 22; $('zoomBtn').style.display = p.ads && zl && zl.length > 1 ? 'flex' : 'none'; if (zl) $('zoomBtn').textContent = zl[Math.min(p.zi || 0, zl.length - 1)][1];
+  $('scopeOv').style.display = big && p.adsT > 0.8 ? 'block' : 'none'; $('redDot').style.display = p.ads && !big && p.adsT > 0.6 ? 'block' : 'none'; $('cross').style.display = p.ads ? 'none' : 'block'; $('sprintBtn').classList.toggle('on', !!p.sprintLock || !!p.sprint);
   updateHudCounts(); drawMini();
 }
 const mini = $('mini'), mg = mini.getContext('2d');
@@ -1051,14 +1065,23 @@ let lastLook2 = null;
 function endPtr(e) { if (e.pointerId === moveId) { moveId = null; joy.x = joy.y = 0; $('joyBase').style.display = 'none'; } if (e.pointerId === lookId) lookId = null; if (e.pointerId === fireId) { fireId = null; fireHeld = false; lastLook2 = null; $('fireBtn').classList.remove('down'); } }
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
 onBtn('fireBtn', (e) => { fireHeld = true; fireEdge = true; fireId = e.pointerId; lastLook2 = { x: PX(e), y: PY(e) }; $('fireBtn').classList.add('down'); });
+function zoomList(p) { const w = curW(p); return w ? ZOOMS[w.t] : null; }
+function curZoomFov(p) { const z = zoomList(p); if (!z) return 70; return z[Math.min(p.zi || 0, z.length - 1)][0]; }
+function setAds(v) { const p = player; if (!p || p.state !== 'play' || !p.alive) return; if (v && !curW(p)) { toast('لا يوجد سلاح'); return; } p.ads = v; if (v) { const z = zoomList(p); p.zi = Math.min(p.zi || 0, z.length - 1); } }
+onBtn('scopeBtn', () => setAds(!(player && player.ads)));
+onBtn('zoomBtn', () => { const p = player; const z = p && zoomList(p); if (!z) return; p.zi = ((p.zi || 0) + 1) % z.length; toast('التكبير ' + z[p.zi][1]); });
+onBtn('proneBtn', () => { keys.prone = !keys.prone; if (keys.prone) keys.crouch = false; });
+onBtn('sprintBtn', () => { if (!player) return; player.sprintLock = !player.sprintLock; keys.sprint = player.sprintLock; $('sprintBtn').classList.toggle('on', player.sprintLock); });
+onBtn('viewBtn', () => { settings.fpp = !settings.fpp; saveSettings(); toast(settings.fpp ? 'منظور الشخص الأول' : 'منظور الشخص الثالث'); });
+onBtn('swapBtn', () => { settings.side = -settings.side; saveSettings(); });
 onBtn('jumpBtn', () => { jumpReq = true; }); onBtn('planeBtn', () => { jumpReq = true; });
-onBtn('crouchBtn', () => { keys.crouch = !keys.crouch; }); onBtn('reloadBtn', () => { if (player) startReload(player); });
+onBtn('crouchBtn', () => { keys.crouch = !keys.crouch; if (keys.crouch) keys.prone = false; }); onBtn('reloadBtn', () => { if (player) startReload(player); });
 onBtn('pickBtn', () => { pickReq = true; }); onBtn('bandBtn', () => usePlayerHeal('band')); onBtn('kitBtn', () => usePlayerHeal('kit'));
 onBtn('ws0', () => { if (player && player.weapons[0]) player.cur = 0; }); onBtn('ws1', () => { if (player && player.weapons[1]) player.cur = 1; });
 onBtn('pauseBtn', () => setPause(true)); $('resumeBtn').onclick = () => setPause(false); $('quitBtn').onclick = () => location.reload();
 function setPause(v) { paused = v; $('pausePanel').style.display = v ? 'flex' : 'none'; }
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
-addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyR' && player) startReload(player); if (e.code === 'Digit1' && player && player.weapons[0]) player.cur = 0; if (e.code === 'Digit2' && player && player.weapons[1]) player.cur = 1; if (e.code === 'KeyE') pickReq = true; if (e.code === 'KeyC') keys.crouch = !keys.crouch; if (e.code === 'KeyH') usePlayerHeal('band'); if (e.code === 'KeyJ') usePlayerHeal('kit'); if (e.code === 'Space' && state === 'plane') jumpReq = true; if (e.code === 'Escape') setPause(!paused); });
+addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyR' && player) startReload(player); if (e.code === 'Digit1' && player && player.weapons[0]) player.cur = 0; if (e.code === 'Digit2' && player && player.weapons[1]) player.cur = 1; if (e.code === 'KeyE') pickReq = true; if (e.code === 'KeyC') keys.crouch = !keys.crouch; if (e.code === 'KeyZ') keys.prone = !keys.prone; if (e.code === 'KeyV') settings.fpp = !settings.fpp; if (e.code === 'KeyQ' && player) setAds(!player.ads); if (e.code === 'KeyH') usePlayerHeal('band'); if (e.code === 'KeyJ') usePlayerHeal('kit'); if (e.code === 'Space' && state === 'plane') jumpReq = true; if (e.code === 'Escape') setPause(!paused); });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 canvas.addEventListener('mousedown', (e) => { if (state === 'play' || state === 'plane') { initAudio(); if (e.button === 0) { if (!document.pointerLockElement && e.pointerType === 'mouse') { try { canvas.requestPointerLock(); } catch (x) { } } keys.fire = true; fireEdge = true; } } });
 addEventListener('mouseup', () => { keys.fire = false; });
@@ -1136,15 +1159,22 @@ function updateCamera(dt) {
   if (p.state === 'plane') { const [px, pz] = planePos(); const bx = -plane.dx, bz = -plane.dz; camera.position.set(px + bx * 26 + -plane.dz * 8, 182, pz + bz * 26 + plane.dx * 8); camera.lookAt(px, 168, pz); return; }
   const d = new THREE.Vector3(Math.cos(p.pitch) * Math.sin(p.yaw), Math.sin(p.pitch), Math.cos(p.pitch) * Math.cos(p.yaw));
   const rv = new THREE.Vector3(-Math.cos(p.yaw), 0, Math.sin(p.yaw));
-  const dead = !p.alive;
-  headV.set(p.x, p.y + (p.crouch ? 1.2 : 1.6), p.z);
-  const dist = p.state === 'chute' ? 7 : 3.4, side = p.state === 'chute' ? 0 : 0.6;
-  camV.copy(headV).addScaledVector(d, -dist).addScaledVector(rv, side); camV.y += 0.2;
+  const dead = !p.alive; const t = Math.min(1, dt * 22), hy = p.prone ? 0.6 : p.crouch ? 1.2 : 1.6;
+  if (p.sx === undefined || Math.hypot(p.sx - p.x, p.sz - p.z) > 6) { p.sx = p.x; p.sy = p.y + hy; p.sz = p.z; }
+  p.sx += (p.x - p.sx) * t; p.sz += (p.z - p.sz) * t; p.sy += (p.y + hy - p.sy) * Math.min(1, dt * 12);
+  headV.set(p.sx, p.sy, p.sz);
+  const zf = curZoomFov(p), adsT = p.adsT || 0, scoped = adsT > 0.5 && zf <= 22, fpp = settings.fpp && p.state === 'play';
+  let dist = p.state === 'chute' ? 7 : fpp ? 0.02 : lerp(3.4, 2.3, adsT), side = p.state === 'chute' || fpp ? 0 : lerp(0.6, 0.35, adsT) * settings.side;
+  if (scoped) { dist = 0.02; side = 0; }
+  p.hideSelf = fpp || scoped || (adsT > 0.6 && dist < 1);
+  camV.copy(headV).addScaledVector(d, -dist).addScaledVector(rv, side); camV.y += (dist < 0.1 ? 0 : 0.2);
+  if (dist > 0.1) {
   const vx = camV.x - headV.x, vy = camV.y - headV.y, vz = camV.z - headV.z, L = Math.hypot(vx, vy, vz);
-  const r = castRay(headV.x, headV.y, headV.z, vx / L, vy / L, vz / L, L, p, true); if (r.kind === 2 && r.t < L) { const k = Math.max(0.4, r.t - 0.25) / L; camV.set(headV.x + vx * k, headV.y + vy * k, headV.z + vz * k); }
+  const r = castRay(headV.x, headV.y, headV.z, vx / L, vy / L, vz / L, L, p, true); if (r.kind === 2 && r.t < L) { const k = Math.max(0.4, r.t - 0.25) / L; camV.set(headV.x + vx * k, headV.y + vy * k, headV.z + vz * k); } }
   const gg = groundH(camV.x, camV.z) + 0.35; if (camV.y < gg) camV.y = gg;
+  if (p.mesh) p.mesh.root.visible = !p.hideSelf || !p.alive;
   camera.position.copy(camV); camera.lookAt(headV.x + d.x * 40 + rv.x * side, headV.y + d.y * 40 + 0.0, headV.z + d.z * 40 + rv.z * side);
-  camera.fov = 70 + (p.speed > 5.5 ? 4 : 0) + shotKick * 2; camera.updateProjectionMatrix(); shotKick *= 0.85;
+  const baseFov = 70 + (p.sprint ? 7 : 0) + shotKick * 2; camera.fov = lerp(baseFov, zf, adsT); camera.updateProjectionMatrix(); shotKick *= 0.85;
 }
 
 /* ================= main loop ================= */
@@ -1206,10 +1236,11 @@ function applyQuality(name, auto) {
 /* ================= lobby UI ================= */
 const QN = { auto: 'تلقائي', low: 'منخفضة', med: 'متوسطة', high: 'عالية' };
 function refreshLobbyUI() {
-  $('diffBtn').textContent = 'الصعوبة: ' + DIFF[settings.diff].n; $('qualBtn').textContent = 'الجودة: ' + QN[settings.quality]; $('sndBtn').textContent = settings.sound ? '🔊 الصوت' : '🔇 الصوت'; $('lookBtn').textContent = '👤 تغيير المظهر';
+  $('diffBtn').textContent = 'الصعوبة: ' + DIFF[settings.diff].n; $('qualBtn').textContent = 'الجودة: ' + QN[settings.quality]; $('sndBtn').textContent = settings.sound ? '🔊 الصوت' : '🔇 الصوت'; $('sensBtn').textContent = 'الحساسية: ' + settings.sens.toFixed(1); $('lookBtn').textContent = '👤 تغيير المظهر';
   const best = JSON.parse(localStorage.getItem('jz_best') || 'null'); $('bestTxt').textContent = best ? `أفضل مركز #${best.rank} · أكثر ضحايا ${best.kills}` : 'لم تلعبي جولة بعد';
 }
 $('diffBtn').onclick = () => { settings.diff = (settings.diff + 1) % 3; saveSettings(); refreshLobbyUI(); };
+const SENS = [0.5, 0.7, 1, 1.3, 1.7, 2.2]; $('sensBtn').onclick = () => { const i = SENS.findIndex(v => Math.abs(v - settings.sens) < 0.05); settings.sens = SENS[(i + 1) % SENS.length]; saveSettings(); refreshLobbyUI(); };
 $('qualBtn').onclick = () => { const o = ['auto', 'low', 'med', 'high']; settings.quality = o[(o.indexOf(settings.quality) + 1) % 4]; saveSettings(); applyQuality(settings.quality === 'auto' ? 'high' : settings.quality); refreshLobbyUI(); };
 $('sndBtn').onclick = () => { settings.sound = !settings.sound; saveSettings(); refreshLobbyUI(); };
 $('lookBtn').onclick = () => { look = (look + 1) % 4; localStorage.setItem('jz_look', look); setupLobby(); };
