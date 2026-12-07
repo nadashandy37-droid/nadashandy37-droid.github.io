@@ -1,0 +1,2 @@
+User-agent: *
+Sitemap: https://nadashandy37-droid.github.io/sitemap.xml
